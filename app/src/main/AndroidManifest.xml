@@ -69,6 +69,11 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="tel" />
             </intent-filter>
+            <!-- The system's call button asks the default dialer to open. -->
+            <intent-filter>
+                <action android:name="android.intent.action.CALL_BUTTON" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
         <!-- Its own task, so that a call does not bring the rest of the app over the lock screen. -->
         <activity
@@ -82,14 +87,24 @@
             android:turnScreenOn="true"
             android:configChanges="keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize" />
+        <!--
+            Declared under the AOSP in-call component name on purpose: this ROM's Telecom
+            (MTK build) does not resolve the InCallService from its intent filter alone. Its
+            InCallController.getInCallServiceComponent() falls back to constructing
+            "<default dialer>/com.android.incallui.InCallServiceImpl" and binds that exact
+            component; with any other class name the bind fails silently and calls run with no
+            in-call screen ("bindToServices: current UI doesn't support call; not binding").
+            The INCLUDE_EXTERNAL_CALLS flag is what its requestedType filter looks for.
+        -->
         <service
-            android:name=".telecom.CallService"
+            android:name="com.android.incallui.InCallServiceImpl"
             android:directBootAware="true"
             android:exported="true"
             android:foregroundServiceType="phoneCall|microphone"
             android:permission="android.permission.BIND_INCALL_SERVICE">
             <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true" />
             <meta-data android:name="android.telecom.IN_CALL_SERVICE_RINGING" android:value="true" />
+            <meta-data android:name="android.telecom.INCLUDE_EXTERNAL_CALLS" android:value="true" />
             <intent-filter>
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
