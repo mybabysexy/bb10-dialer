@@ -27,7 +27,7 @@ private const val AUTO_ANSWER_MILLIS = 5000L
  * calls to [CallCenter] and then follows its state: ringing, the notifications, and opening the
  * call screen.
  */
-class CallService : InCallService() {
+open class CallService : InCallService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var ringer: CallRinger
     private lateinit var notifications: CallNotifications
