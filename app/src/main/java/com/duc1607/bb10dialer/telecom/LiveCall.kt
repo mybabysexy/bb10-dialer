@@ -47,11 +47,21 @@ data class CallAudio(
 ) {
     val onSpeaker: Boolean get() = current?.endpointType == CallEndpoint.TYPE_SPEAKER
     val onEarpiece: Boolean get() = current?.endpointType == CallEndpoint.TYPE_EARPIECE
-    /** More than the phone's own two: choosing takes a list, not a toggle. */
-    val needsPicker: Boolean get() = available.any {
-        it.endpointType != CallEndpoint.TYPE_SPEAKER && it.endpointType != CallEndpoint.TYPE_EARPIECE
-    }
+    /** More than one place besides the speaker: choosing takes a list, not a toggle. */
+    val needsPicker: Boolean get() = needsRoutePicker(available.map { it.endpointType })
 }
+
+/** [types] of the endpoints at hand: a list is needed when more than one is not the speaker. */
+fun needsRoutePicker(types: List<Int>): Boolean = types.count { it != CallEndpoint.TYPE_SPEAKER } > 1
+
+/**
+ * Where the sound goes when the speaker is turned off: a wired headset when one is plugged in,
+ * else the earpiece, else whatever else there is.
+ */
+fun quietRoute(types: List<Int>): Int? =
+    types.firstOrNull { it == CallEndpoint.TYPE_WIRED_HEADSET }
+        ?: types.firstOrNull { it == CallEndpoint.TYPE_EARPIECE }
+        ?: types.firstOrNull { it != CallEndpoint.TYPE_SPEAKER }
 
 /** A call that went out and got nowhere. Stays on screen until dismissed or tried again. */
 @Immutable

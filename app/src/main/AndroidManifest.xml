@@ -86,7 +86,7 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:configChanges="keyboard|keyboardHidden|navigation"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
         <!--
             Declared under the AOSP in-call component name on purpose: this ROM's Telecom
             (MTK build) does not resolve the InCallService from its intent filter alone. Its

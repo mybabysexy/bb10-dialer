@@ -1,5 +1,6 @@
 package com.duc1607.bb10dialer
 
+import android.telecom.CallEndpoint
 import android.view.KeyEvent
 import com.duc1607.bb10dialer.data.CallEntry
 import com.duc1607.bb10dialer.data.CallKind
@@ -24,6 +25,8 @@ import com.duc1607.bb10dialer.data.newMissedCount
 import com.duc1607.bb10dialer.data.notedCalls
 import com.duc1607.bb10dialer.data.ringtoneFor
 import com.duc1607.bb10dialer.data.sampleSizeFor
+import com.duc1607.bb10dialer.telecom.needsRoutePicker
+import com.duc1607.bb10dialer.telecom.quietRoute
 import com.duc1607.bb10dialer.ui.calls.playbackTime
 import androidx.compose.runtime.saveable.SaverScope
 import com.duc1607.bb10dialer.ui.Route
@@ -35,6 +38,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AdvancedSettingsTest {
+    @Test
+    fun `a wired headset is what the speaker toggles with, not a list`() {
+        val wired = listOf(CallEndpoint.TYPE_WIRED_HEADSET, CallEndpoint.TYPE_SPEAKER)
+        assertFalse(needsRoutePicker(wired))
+        assertEquals(CallEndpoint.TYPE_WIRED_HEADSET, quietRoute(wired))
+        val phone = listOf(CallEndpoint.TYPE_EARPIECE, CallEndpoint.TYPE_SPEAKER)
+        assertFalse(needsRoutePicker(phone))
+        assertEquals(CallEndpoint.TYPE_EARPIECE, quietRoute(phone))
+        val bluetooth = listOf(CallEndpoint.TYPE_EARPIECE, CallEndpoint.TYPE_SPEAKER, CallEndpoint.TYPE_BLUETOOTH)
+        assertTrue(needsRoutePicker(bluetooth))
+        assertNull(quietRoute(listOf(CallEndpoint.TYPE_SPEAKER)))
+    }
+
     @Test
     fun `only the Q25 has a speaker key`() {
         assertEquals(KeyEvent.KEYCODE_GRAVE, PhoneModel.Q25.speakerKey)

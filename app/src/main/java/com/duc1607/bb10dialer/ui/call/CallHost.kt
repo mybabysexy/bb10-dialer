@@ -152,7 +152,7 @@ private fun Ongoing(call: LiveCall, state: CallCenterState, onAddCall: () -> Uni
             else -> CallStatus.Dialing
         },
         connectedAtMillis = call.connectedAtMillis,
-        speakerOn = audio.onSpeaker || (audio.needsPicker && !audio.onEarpiece),
+        speakerOn = audio.onSpeaker,
         muted = audio.muted,
         recording = state.recording,
         note = state.notes[call.id].orEmpty(),

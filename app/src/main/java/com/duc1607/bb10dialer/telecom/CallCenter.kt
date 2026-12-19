@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.IdentityHashMap
 
-private const val TONE_MILLIS = 150L
+private const val TONE_MILLIS = 200L
 
 /**
  * The calls of the moment. [CallService] feeds it from Telecom, the screens read [state] and ask for
@@ -200,10 +200,22 @@ object CallCenter {
         call(id)?.phoneAccountSelected(account, false)
     }
 
+    // The end of the tone that plays, so that the next key ends it first and gets its full length.
+    private var toneEnd: Runnable? = null
+
     fun sendTone(id: Int, symbol: Char) {
         val call = call(id) ?: return
+        toneEnd?.let {
+            main.removeCallbacks(it)
+            it.run()
+        }
         call.playDtmfTone(symbol)
-        main.postDelayed({ call.stopDtmfTone() }, TONE_MILLIS)
+        val end = Runnable {
+            call.stopDtmfTone()
+            toneEnd = null
+        }
+        toneEnd = end
+        main.postDelayed(end, TONE_MILLIS)
     }
 
     fun answerPostDial(id: Int, proceed: Boolean) {
@@ -229,10 +241,14 @@ object CallCenter {
         )
     }
 
-    /** Speaker on or off, for a phone with nothing else to choose from. */
+    /**
+     * Speaker on or off, when there is one other place for the sound: the earpiece, or a wired
+     * headset (which takes the earpiece's place while it is plugged in).
+     */
     fun toggleSpeaker() {
         val audio = state.value.audio
-        val wanted = if (audio.onSpeaker) CallEndpoint.TYPE_EARPIECE else CallEndpoint.TYPE_SPEAKER
+        val types = audio.available.map { it.endpointType }
+        val wanted = if (audio.onSpeaker) quietRoute(types) else CallEndpoint.TYPE_SPEAKER
         audio.available.firstOrNull { it.endpointType == wanted }?.let(::route)
     }
 

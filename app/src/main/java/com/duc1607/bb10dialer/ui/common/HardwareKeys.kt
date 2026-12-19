@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.text.InputType
 import android.view.View
+import android.view.WindowInsets
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
@@ -32,7 +33,9 @@ import com.duc1607.bb10dialer.data.isCallKey
 import com.duc1607.bb10dialer.data.pastableNumber
 import com.duc1607.bb10dialer.telecom.CallCenter
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.withFrameNanos
 
 /**
  * What a key types on a dial pad: the digit the phone's keyboard prints on it, or else the character
@@ -63,6 +66,10 @@ internal fun clipboardNumber(context: Context): String? {
     if (!description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)) return null
     return runCatching { pastableNumber(clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)) }.getOrNull()
 }
+
+// Frames to wait for the keyboard app to come up before sending it away.
+private const val KEYBOARD_HIDE_FRAMES = 3
+private const val KEYBOARD_HIDE_AGAIN_MILLIS = 300L
 
 /** The Call key was pressed, on a phone that has one. */
 internal fun KeyEvent.isCallKey(context: Context): Boolean =
@@ -112,8 +119,23 @@ private class CallKeyNode(var context: Context, var onCall: () -> Unit) :
             session?.cancel()
             session = null
         } else if (session == null && PhoneSettingsStore.get(context).phoneModel.hasCallKey) {
+            val view = requireView()
             session = coroutineScope.launch {
-                establishTextInputSession { startInputMethod(CallKeyField(requireView()) { onCall() }) }
+                establishTextInputSession {
+                    // The field is only there for the Call key: a keyboard app shows its keys for
+                    // it all the same (over the answer slider, on a call), so they go away again.
+                    launch {
+                        // Only the window with the focus may send it away: a call screen that
+                        // just opened over another app does not have it yet.
+                        while (!view.hasWindowFocus()) withFrameNanos { }
+                        repeat(KEYBOARD_HIDE_FRAMES) { withFrameNanos { } }
+                        view.windowInsetsController?.hide(WindowInsets.Type.ime())
+                        // One that was already up can come back as it moves over to this window.
+                        delay(KEYBOARD_HIDE_AGAIN_MILLIS)
+                        view.windowInsetsController?.hide(WindowInsets.Type.ime())
+                    }
+                    startInputMethod(CallKeyField(view) { onCall() })
+                }
             }
         }
     }
